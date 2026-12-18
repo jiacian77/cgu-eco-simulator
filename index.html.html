@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安居生態模擬器 - Final Project A</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060913;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(244, 63, 94, 0.08) 0%, transparent 40%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        /* 玻璃擬態面板樣式 */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(51, 65, 85, 0.8);
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* 細微卷軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30">
+
+    <!-- 頂部標題列 -->
+    <header class="w-full border-b border-white/10 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        安居生態模擬器
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Final Project A</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">生產者與消費者 24 × 80 網格生態模擬系統</p>
+                </div>
+            </div>
+
+            <!-- 狀態提示標籤 -->
+            <div class="flex items-center gap-2">
+                <div id="statusBadge" class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-white/10 text-xs font-medium text-slate-300">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="statusText">已暫停</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 左側主要視覺區 (佔 8 欄) -->
+        <section class="lg:col-span-8 flex flex-col gap-5 w-full">
+            
+            <!-- 即時數據儀表板卡片列 -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="glass-panel rounded-2xl p-3 flex flex-col">
+                    <span class="text-[11px] text-slate-400 font-medium">時間單位 (Tick)</span>
+                    <span id="statTick" class="text-xl sm:text-2xl font-bold font-mono text-white mt-0.5">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-3 flex flex-col border-emerald-500/20">
+                    <span class="text-[11px] text-emerald-300/90 font-medium">生產者數量</span>
+                    <span id="statProducer" class="text-xl sm:text-2xl font-bold font-mono text-emerald-400 mt-0.5">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-3 flex flex-col border-rose-500/20">
+                    <span class="text-[11px] text-rose-300/90 font-medium">消費者數量</span>
+                    <span id="statConsumer" class="text-xl sm:text-2xl font-bold font-mono text-rose-400 mt-0.5">0</span>
+                </div>
+                <div class="glass-panel rounded-2xl p-3 flex flex-col">
+                    <span class="text-[11px] text-slate-400 font-medium">生態總數 / 上限</span>
+                    <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="statTotal" class="text-xl sm:text-2xl font-bold font-mono text-cyan-300">0</span>
+                        <span class="text-xs text-slate-500 font-mono">/1920</span>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-3 flex flex-col col-span-2 sm:col-span-1">
+                    <span class="text-[11px] text-slate-400 font-medium">生態覆蓋率</span>
+                    <span id="statCoverage" class="text-xl sm:text-2xl font-bold font-mono text-indigo-300 mt-0.5">0.0%</span>
+                </div>
+            </div>
+
+            <!-- 24x80 生態網格畫布容器 -->
+            <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3 w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span> 生產者</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,0.9)]"></span> 快分裂生產者 (≥2)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></span> 消費者</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]"></span> 瀕死消費者 (≥2未進食)</span>
+                    </div>
+                    <span class="font-mono text-[11px] text-slate-500">網格: 24 × 80 | 點擊或拖曳互動</span>
+                </div>
+
+                <!-- 響應式 Canvas 容器 -->
+                <div id="gridContainer" class="w-full rounded-xl overflow-hidden border border-white/10 bg-[#050811] relative cursor-crosshair select-none touch-none">
+                    <canvas id="ecoCanvas" class="w-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- 即時動態趨勢折線圖 -->
+            <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2 w-full">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                        </svg>
+                        族群數量動態趨勢圖
+                    </h2>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-3 h-0.5 bg-emerald-400 rounded-full"></span> 生產者</span>
+                        <span class="flex items-center gap-1.5 text-rose-400"><span class="w-3 h-0.5 bg-rose-400 rounded-full"></span> 消費者</span>
+                    </div>
+                </div>
+                <div id="chartContainer" class="w-full h-40 sm:h-44 relative rounded-xl bg-slate-950/60 border border-white/5 overflow-hidden">
+                    <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側玻璃擬態控制面板 (佔 4 欄) -->
+        <aside class="lg:col-span-4 flex flex-col gap-5 w-full">
+
+            <!-- 播放控制面板 -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <h2 class="text-sm font-semibold text-white">模擬控制</h2>
+                
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="btnPlayPause" class="col-span-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 active:scale-[0.98]">
+                        <svg id="iconPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="iconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        <span id="textPlayPause">開始模擬</span>
+                    </button>
+                    
+                    <button id="btnStep" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-medium text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062A1.125 1.125 0 013 16.81V8.688zM12.75 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062a1.125 1.125 0 01-1.683-.977V8.688z" />
+                        </svg>
+                        單步 (+1)
+                    </button>
+
+                    <button id="btnClearAll" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-white/10 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 font-medium text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                        清空地圖
+                    </button>
+                </div>
+
+                <!-- 速度滑桿 -->
+                <div class="flex flex-col gap-2 pt-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-400">模擬速度</span>
+                        <span id="speedLabel" class="font-mono text-emerald-400 font-medium">中速 (4 Tick/s)</span>
+                    </div>
+                    <input id="speedSlider" type="range" min="1" max="20" value="4" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500">
+                        <span>慢速 (1x)</span>
+                        <span>中速</span>
+                        <span>極速 (20x)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 初始化設定面板 -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <h2 class="text-sm font-semibold text-white">初始化設定</h2>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="inputProducers" class="text-xs text-emerald-300 font-medium">生產者初始數</label>
+                        <input id="inputProducers" type="number" min="0" max="1920" value="250" 
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 focus:border-emerald-500/60 focus:outline-none text-white font-mono text-sm">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="inputConsumers" class="text-xs text-rose-300 font-medium">消費者初始數</label>
+                        <input id="inputConsumers" type="number" min="0" max="1920" value="40" 
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 focus:border-rose-500/60 focus:outline-none text-white font-mono text-sm">
+                    </div>
+                </div>
+
+                <!-- 驗證錯誤訊息框（不使用 alert） -->
+                <div id="validationMsg" class="hidden text-xs px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300"></div>
+
+                <button id="btnReset" class="w-full py-2.5 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 font-semibold text-sm transition active:scale-[0.98]">
+                    套用並重置
+                </button>
+            </div>
+
+            <!-- 中途互動畫筆工具 -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white">中途互動工具</h2>
+                    <span class="text-[11px] text-slate-400">支援點擊與拖曳</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-tool="producer" class="tool-btn active-tool py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-emerald-500/20 border-emerald-400 text-emerald-200">
+                        <span class="w-3 h-3 rounded-sm bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+                        新增生產者
+                    </button>
+                    <button data-tool="consumer" class="tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                        <span class="w-3 h-3 rounded-sm bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></span>
+                        新增消費者
+                    </button>
+                    <button data-tool="erase" class="tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70">
+                        <span class="w-3 h-3 rounded-sm bg-slate-500"></span>
+                        清除
+                    </button>
+                </div>
+            </div>
+
+            <!-- 生態規則速查 -->
+            <div class="glass-panel rounded-2xl p-4 text-xs text-slate-300 flex flex-col gap-2">
+                <h3 class="font-semibold text-white mb-0.5">生態規則說明</h3>
+                <p class="leading-relaxed text-slate-400">• <strong class="text-emerald-400">生產者</strong>：每單位時間往周圍 8 格空位移動；每經過 3 單位時間（第 4 回合）分裂成 2 隻，全滿則停滯。</p>
+                <p class="leading-relaxed text-slate-400">• <strong class="text-rose-400">消費者</strong>：往周圍 8 格移動；吃到生產者即在周圍空位複製成 2 隻；連續 3 單位時間未進食則死亡。</p>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="w-full border-t border-white/5 py-3 text-center text-xs text-slate-500">
+        長庚大學 AI 學系程式設計 Final Project A 互動網頁版
+    </footer>
+
+    <script>
+        (() => {
+            // --- 核心常數定義 ---
+            const ROWS = 24;
+            const COLS = 80;
+            const MAX_CELLS = ROWS * COLS; // 1920
+            const EMPTY = 0;
+            const PRODUCER = 1;
+            const CONSUMER = 2;
+
+            // 周圍 8 個方向 (0~7)
+            const DR = [-1, -1, 0, 1, 1, 1, 0, -1];
+            const DC = [0, 1, 1, 1, 0, -1, -1, -1];
+
+            // --- 模擬狀態 ---
+            let grid = [];
+            let orgs = [];
+            let tick = 0;
+            let isRunning = false;
+            let speedTps = 4; // 每秒執行幾個 Tick
+            let lastFrameTime = 0;
+            let accumulator = 0;
+            let activeTool = 'producer'; // 'producer' | 'consumer' | 'erase'
+            let isPointerDown = false;
+
+            // 歷史趨勢紀錄（最多保留最近 160 個資料點）
+            const MAX_HISTORY = 160;
+            let historyP = [];
+            let historyC = [];
+
+            // --- DOM 元素 ---
+            const ecoCanvas = document.getElementById('ecoCanvas');
+            const ecoCtx = ecoCanvas.getContext('2d');
+            const gridContainer = document.getElementById('gridContainer');
+
+            const chartCanvas = document.getElementById('chartCanvas');
+            const chartCtx = chartCanvas.getContext('2d');
+            const chartContainer = document.getElementById('chartContainer');
+
+            const statTick = document.getElementById('statTick');
+            const statProducer = document.getElementById('statProducer');
+            const statConsumer = document.getElementById('statConsumer');
+            const statTotal = document.getElementById('statTotal');
+            const statCoverage = document.getElementById('statCoverage');
+
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            const btnPlayPause = document.getElementById('btnPlayPause');
+            const iconPlay = document.getElementById('iconPlay');
+            const iconPause = document.getElementById('iconPause');
+            const textPlayPause = document.getElementById('textPlayPause');
+            const btnStep = document.getElementById('btnStep');
+            const btnClearAll = document.getElementById('btnClearAll');
+            const btnReset = document.getElementById('btnReset');
+            const speedSlider = document.getElementById('speedSlider');
+            const speedLabel = document.getElementById('speedLabel');
+
+            const inputProducers = document.getElementById('inputProducers');
+            const inputConsumers = document.getElementById('inputConsumers');
+            const validationMsg = document.getElementById('validationMsg');
+            const toolButtons = document.querySelectorAll('.tool-btn');
+
+            // --- 輔助函式 ---
+            function inBounds(r, c) {
+                return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+            }
+
+            function createEmptyGrid() {
+                return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            }
+
+            function getEmptyNeighbors(r, c) {
+                const dirs = [];
+                for (let d = 0; d < 8; d++) {
+                    const nr = r + DR[d];
+                    const nc = c + DC[d];
+                    if (inBounds(nr, nc) && grid[nr][nc] === null) {
+                        dirs.push(d);
+                    }
+                }
+                return dirs;
+            }
+
+            function getTargetNeighbors(r, c, type) {
+                const dirs = [];
+                for (let d = 0; d < 8; d++) {
+                    const nr = r + DR[d];
+                    const nc = c + DC[d];
+                    if (inBounds(nr, nc) && grid[nr][nc] !== null && grid[nr][nc].type === type && grid[nr][nc].alive) {
+                        dirs.push(d);
+                    }
+                }
+                return dirs;
+            }
+
+            function showValidationError(msg) {
+                if (!msg) {
+                    validationMsg.classList.add('hidden');
+                    validationMsg.textContent = '';
+                } else {
+                    validationMsg.textContent = msg;
+                    validationMsg.classList.remove('hidden');
+                }
+            }
+
+            // --- 初始化與重置 ---
+            function initSimulation(numP, numC) {
+                grid = createEmptyGrid();
+                orgs = [];
+                tick = 0;
+                historyP = [];
+                historyC = [];
+
+                const placeRandom = (count, type) => {
+                    let placed = 0;
+                    // 建立所有可用格點洗牌，避免數量接近 1920 時卡頓
+                    const emptyCells = [];
+                    for (let r = 0; r < ROWS; r++) {
+                        for (let c = 0; c < COLS; c++) {
+                            if (grid[r][c] === null) emptyCells.push([r, c]);
+                        }
+                    }
+                    for (let i = emptyCells.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [emptyCells[i], emptyCells[j]] = [emptyCells[j], emptyCells[i]];
+                    }
+                    for (let k = 0; k < emptyCells.length && placed < count; k++) {
+                        const [r, c] = emptyCells[k];
+                        const org = { r, c, type, timer: 0, alive: true };
+                        grid[r][c] = org;
+                        orgs.push(org);
+                        placed++;
+                    }
+                };
+
+                placeRandom(numP, PRODUCER);
+                placeRandom(numC, CONSUMER);
+
+                recordHistoryAndStats();
+                renderGrid();
+                renderChart();
+            }
+
+            // --- 生態模擬單步更新 (完全對應 C++ Final Project A 規則) ---
+            function stepSimulation() {
+                const newborns = [];
+
+                // 1. 先處理所有生產者
+                for (let i = 0; i < orgs.length; i++) {
+                    const o = orgs[i];
+                    if (!o.alive || o.type !== PRODUCER) continue;
+
+                    o.timer++;
+                    const emptyDirs = getEmptyNeighbors(o.r, o.c);
+
+                    // 周圍全滿則無法移動也無法繁殖
+                    if (emptyDirs.length === 0) {
+                        continue;
+                    }
+
+                    const oldR = o.r;
+                    const oldC = o.c;
+                    const chosenDir = emptyDirs[Math.floor(Math.random() * emptyDirs.length)];
+                    const newR = oldR + DR[chosenDir];
+                    const newC = oldC + DC[chosenDir];
+
+                    grid[oldR][oldC] = null;
+                    grid[newR][newC] = o;
+                    o.r = newR;
+                    o.c = newC;
+
+                    // 每經過 3 單位時間 (第 4 單位時間) 分裂成 2 隻
+                    if (o.timer >= 4) {
+                        o.timer = 0;
+                        const child = { r: oldR, c: oldC, type: PRODUCER, timer: 0, alive: true };
+                        grid[oldR][oldC] = child;
+                        newborns.push(child);
+                    }
+                }
+
+                // 2. 再處理所有消費者
+                for (let i = 0; i < orgs.length; i++) {
+                    const o = orgs[i];
+                    if (!o.alive || o.type !== CONSUMER) continue;
+
+                    o.timer++;
+                    const foodDirs = getTargetNeighbors(o.r, o.c, PRODUCER);
+                    const emptyDirs = getEmptyNeighbors(o.r, o.c);
+                    let ate = false;
+
+                    if (foodDirs.length > 0) {
+                        // 吃掉周圍的生產者
+                        const dir = foodDirs[Math.floor(Math.random() * foodDirs.length)];
+                        const targetR = o.r + DR[dir];
+                        const targetC = o.c + DC[dir];
+                        const targetOrg = grid[targetR][targetC];
+                        if (targetOrg) targetOrg.alive = false;
+
+                        grid[o.r][o.c] = null;
+                        grid[targetR][targetC] = o;
+                        o.r = targetR;
+                        o.c = targetC;
+                        o.timer = 0;
+                        ate = true;
+
+                        // 吃掉後嘗試在周圍空位複製成兩隻
+                        const spawnDirs = getEmptyNeighbors(o.r, o.c);
+                        if (spawnDirs.length > 0) {
+                            const sDir = spawnDirs[Math.floor(Math.random() * spawnDirs.length)];
+                            const sr = o.r + DR[sDir];
+                            const sc = o.c + DC[sDir];
+                            const child = { r: sr, c: sc, type: CONSUMER, timer: 0, alive: true };
+                            grid[sr][sc] = child;
+                            newborns.push(child);
+                        }
+                    } else if (emptyDirs.length > 0) {
+                        // 沒食物就往空位移動
+                        const dir = emptyDirs[Math.floor(Math.random() * emptyDirs.length)];
+                        const newR = o.r + DR[dir];
+                        const newC = o.c + DC[dir];
+
+                        grid[o.r][o.c] = null;
+                        grid[newR][newC] = o;
+                        o.r = newR;
+                        o.c = newC;
+                    }
+
+                    // 經過 3 單位時間 (第 4 單位時間) 沒吃到食物則死亡
+                    if (!ate && o.timer >= 4) {
+                        grid[o.r][o.c] = null;
+                        o.alive = false;
+                    }
+                }
+
+                // 清理死亡生物並加入新生生物
+                const nextOrgs = [];
+                for (let i = 0; i < orgs.length; i++) {
+                    if (orgs[i].alive) nextOrgs.push(orgs[i]);
+                }
+                for (let i = 0; i < newborns.length; i++) {
+                    nextOrgs.push(newborns[i]);
+                }
+                orgs = nextOrgs;
+                tick++;
+
+                recordHistoryAndStats();
+                renderGrid();
+                renderChart();
+            }
+
+            // --- 更新統計數據與歷史紀錄 ---
+            function recordHistoryAndStats() {
+                let pCount = 0;
+                let cCount = 0;
+                for (let i = 0; i < orgs.length; i++) {
+                    if (orgs[i].alive) {
+                        if (orgs[i].type === PRODUCER) pCount++;
+                        else cCount++;
+                    }
+                }
+                const total = pCount + cCount;
+                const coverage = ((total / MAX_CELLS) * 100).toFixed(1);
+
+                statTick.textContent = tick;
+                statProducer.textContent = pCount;
+                statConsumer.textContent = cCount;
+                statTotal.textContent = total;
+                statCoverage.textContent = `${coverage}%`;
+
+                historyP.push(pCount);
+                historyC.push(cCount);
+                if (historyP.length > MAX_HISTORY) {
+                    historyP.shift();
+                    historyC.shift();
+                }
+            }
+
+            // --- Canvas 尺寸自適應調整 ---
+            function resizeCanvases() {
+                const dpr = window.devicePixelRatio || 1;
+
+                // 生態網格畫布 (維持 80:24 比例)
+                const gWidth = gridContainer.clientWidth;
+                const cellSize = gWidth / COLS;
+                const gHeight = Math.ceil(cellSize * ROWS);
+                ecoCanvas.style.height = `${gHeight}px`;
+                ecoCanvas.width = Math.floor(gWidth * dpr);
+                ecoCanvas.height = Math.floor(gHeight * dpr);
+                ecoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // 折線圖畫布
+                const cWidth = chartContainer.clientWidth;
+                const cHeight = chartContainer.clientHeight;
+                chartCanvas.width = Math.floor(cWidth * dpr);
+                chartCanvas.height = Math.floor(cHeight * dpr);
+                chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                renderGrid();
+                renderChart();
+            }
+
+            // --- 繪製 24x80 生態網格 ---
+            function renderGrid() {
+                const width = ecoCanvas.clientWidth;
+                const height = ecoCanvas.clientHeight;
+                if (width === 0 || height === 0) return;
+
+                const cellW = width / COLS;
+                const cellH = height / ROWS;
+                const now = performance.now();
+                const pulse = 0.5 + 0.5 * Math.sin(now * 0.008); // 柔和脈動係數
+
+                // 極深藍灰背景
+                ecoCtx.fillStyle = '#070b14';
+                ecoCtx.fillRect(0, 0, width, height);
+
+                // 繪製細微格線
+                ecoCtx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+                ecoCtx.lineWidth = 0.75;
+                ecoCtx.beginPath();
+                for (let c = 0; c <= COLS; c++) {
+                    const x = c * cellW;
+                    ecoCtx.moveTo(x, 0);
+                    ecoCtx.lineTo(x, height);
+                }
+                for (let r = 0; r <= ROWS; r++) {
+                    const y = r * cellH;
+                    ecoCtx.moveTo(0, y);
+                    ecoCtx.lineTo(width, y);
+                }
+                ecoCtx.stroke();
+
+                // 繪製生物
+                const pad = Math.max(1, Math.min(cellW, cellH) * 0.14);
+                const drawW = Math.max(2, cellW - pad * 2);
+                const drawH = Math.max(2, cellH - pad * 2);
+                const radius = Math.min(drawW, drawH) * 0.3;
+
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const o = grid[r][c];
+                        if (!o || !o.alive) continue;
+
+                        const x = c * cellW + pad;
+                        const y = r * cellH + pad;
+
+                        ecoCtx.save();
+                        if (o.type === PRODUCER) {
+                            if (o.timer >= 2) {
+                                // 快分裂：更亮的螢光綠 + 脈動微發光
+                                ecoCtx.fillStyle = `rgba(190, 242, 100, ${0.82 + 0.18 * pulse})`;
+                                ecoCtx.shadowColor = '#a3e635';
+                                ecoCtx.shadowBlur = 4 + 5 * pulse;
+                            } else {
+                                // 一般生產者：翠綠
+                                ecoCtx.fillStyle = '#10b981';
+                                ecoCtx.shadowColor = '#10b981';
+                                ecoCtx.shadowBlur = 4;
+                            }
+                        } else {
+                            if (o.timer >= 2) {
+                                // 快餓死：暗紫閃爍警告
+                                ecoCtx.fillStyle = `rgba(168, 85, 247, ${0.65 + 0.35 * pulse})`;
+                                ecoCtx.shadowColor = '#9333ea';
+                                ecoCtx.shadowBlur = 3 + 4 * pulse;
+                            } else {
+                                // 一般消費者：珊瑚橘 / 霓虹紅
+                                ecoCtx.fillStyle = '#f43f5e';
+                                ecoCtx.shadowColor = '#fb7185';
+                                ecoCtx.shadowBlur = 5;
+                            }
+                        }
+
+                        // 繪製柔和圓角方塊
+                        ecoCtx.beginPath();
+                        ecoCtx.roundRect(x, y, drawW, drawH, radius);
+                        ecoCtx.fill();
+                        ecoCtx.restore();
+                    }
+                }
+            }
+
+            // --- 繪製即時動態趨勢折線圖 ---
+            function renderChart() {
+                const w = chartContainer.clientWidth;
+                const h = chartContainer.clientHeight;
+                if (w === 0 || h === 0) return;
+
+                chartCtx.clearRect(0, 0, w, h);
+
+                const padL = 40;
+                const padR = 14;
+                const padT = 14;
+                const padB = 22;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+
+                // 計算 Y 軸最大值
+                let maxVal = 100;
+                for (let i = 0; i < historyP.length; i++) {
+                    if (historyP[i] > maxVal) maxVal = historyP[i];
+                    if (historyC[i] > maxVal) maxVal = historyC[i];
+                }
+                maxVal = Math.ceil(maxVal / 50) * 50;
+                if (maxVal < 100) maxVal = 100;
+
+                // 參考水平格線與 Y 軸數字
+                chartCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+                chartCtx.fillStyle = '#64748b';
+                chartCtx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+                chartCtx.textAlign = 'right';
+                chartCtx.textBaseline = 'middle';
+
+                const steps = 4;
+                for (let s = 0; s <= steps; s++) {
+                    const y = padT + (plotH * s) / steps;
+                    const val = Math.round(maxVal - (maxVal * s) / steps);
+                    chartCtx.beginPath();
+                    chartCtx.moveTo(padL, y);
+                    chartCtx.lineTo(w - padR, y);
+                    chartCtx.stroke();
+                    chartCtx.fillText(val.toString(), padL - 6, y);
+                }
+
+                // 繪製曲線的輔助函式
+                const drawSeries = (data, strokeColor, fillTopColor) => {
+                    if (data.length < 2) return;
+                    const stepX = plotW / Math.max(1, MAX_HISTORY - 1);
+
+                    // 漸層填充
+                    chartCtx.beginPath();
+                    for (let i = 0; i < data.length; i++) {
+                        const x = padL + i * stepX;
+                        const y = padT + plotH - (data[i] / maxVal) * plotH;
+                        if (i === 0) chartCtx.moveTo(x, y);
+                        else chartCtx.lineTo(x, y);
+                    }
+                    chartCtx.lineTo(padL + (data.length - 1) * stepX, padT + plotH);
+                    chartCtx.lineTo(padL, padT + plotH);
+                    chartCtx.closePath();
+
+                    const grad = chartCtx.createLinearGradient(0, padT, 0, padT + plotH);
+                    grad.addColorStop(0, fillTopColor);
+                    grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                    chartCtx.fillStyle = grad;
+                    chartCtx.fill();
+
+                    // 主折線
+                    chartCtx.beginPath();
+                    for (let i = 0; i < data.length; i++) {
+                        const x = padL + i * stepX;
+                        const y = padT + plotH - (data[i] / maxVal) * plotH;
+                        if (i === 0) chartCtx.moveTo(x, y);
+                        else chartCtx.lineTo(x, y);
+                    }
+                    chartCtx.strokeStyle = strokeColor;
+                    chartCtx.lineWidth = 2;
+                    chartCtx.lineJoin = 'round';
+                    chartCtx.stroke();
+                };
+
+                drawSeries(historyP, '#10b981', 'rgba(16, 185, 129, 0.22)');
+                drawSeries(historyC, '#f43f5e', 'rgba(244, 63, 94, 0.22)');
+
+                // 底部提示文字
+                chartCtx.fillStyle = '#475569';
+                chartCtx.textAlign = 'left';
+                chartCtx.fillText(`最近 ${MAX_HISTORY} 回合變化趨勢`, padL, h - 8);
+            }
+
+            // --- 滑鼠／觸控互動繪製生物 ---
+            function applyToolAtEvent(e) {
+                const rect = ecoCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                const c = Math.floor((x / rect.width) * COLS);
+                const r = Math.floor((y / rect.height) * ROWS);
+                if (!inBounds(r, c)) return;
+
+                if (activeTool === 'erase') {
+                    const existing = grid[r][c];
+                    if (existing) {
+                        existing.alive = false;
+                        grid[r][c] = null;
+                        orgs = orgs.filter(item => item.alive);
+                    }
+                } else {
+                    const targetType = activeTool === 'producer' ? PRODUCER : CONSUMER;
+                    const existing = grid[r][c];
+                    if (existing && existing.type === targetType) return;
+                    if (existing) {
+                        existing.alive = false;
+                        orgs = orgs.filter(item => item.alive);
+                    }
+                    const newOrg = { r, c, type: targetType, timer: 0, alive: true };
+                    grid[r][c] = newOrg;
+                    orgs.push(newOrg);
+                }
+
+                // 即時更新數據（但不覆寫歷史點，以免拖曳時折線暴衝）
+                let pCount = 0, cCount = 0;
+                for (let i = 0; i < orgs.length; i++) {
+                    if (orgs[i].alive) {
+                        if (orgs[i].type === PRODUCER) pCount++;
+                        else cCount++;
+                    }
+                }
+                const total = pCount + cCount;
+                statProducer.textContent = pCount;
+                statConsumer.textContent = cCount;
+                statTotal.textContent = total;
+                statCoverage.textContent = `${((total / MAX_CELLS) * 100).toFixed(1)}%`;
+
+                renderGrid();
+            }
+
+            // --- 播放狀態 UI 更新 ---
+            function updateRunningUI() {
+                if (isRunning) {
+                    iconPlay.classList.add('hidden');
+                    iconPause.classList.remove('hidden');
+                    textPlayPause.textContent = '暫停模擬';
+                    btnPlayPause.className = 'col-span-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-amber-500/20 active:scale-[0.98]';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    statusText.textContent = '模擬運行中';
+                } else {
+                    iconPlay.classList.remove('hidden');
+                    iconPause.classList.add('hidden');
+                    textPlayPause.textContent = '開始模擬';
+                    btnPlayPause.className = 'col-span-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 active:scale-[0.98]';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    statusText.textContent = '已暫停';
+                }
+            }
+
+            // --- 主動畫迴圈 ---
+            function animationLoop(timestamp) {
+                if (!lastFrameTime) lastFrameTime = timestamp;
+                const delta = timestamp - lastFrameTime;
+                lastFrameTime = timestamp;
+
+                if (isRunning) {
+                    const stepInterval = 1000 / speedTps;
+                    accumulator += delta;
+                    if (accumulator >= stepInterval) {
+                        stepSimulation();
+                        accumulator = accumulator % stepInterval;
+                    }
+                } else {
+                    // 暫停時也維持快分裂/瀕死生物的柔和脈動動畫
+                    renderGrid();
+                }
+
+                requestAnimationFrame(animationLoop);
+            }
+
+            // --- 事件綁定 ---
+            btnPlayPause.addEventListener('click', () => {
+                isRunning = !isRunning;
+                accumulator = 0;
+                updateRunningUI();
+            });
+
+            btnStep.addEventListener('click', () => {
+                isRunning = false;
+                updateRunningUI();
+                stepSimulation();
+            });
+
+            btnClearAll.addEventListener('click', () => {
+                isRunning = false;
+                updateRunningUI();
+                showValidationError('');
+                initSimulation(0, 0);
+            });
+
+            btnReset.addEventListener('click', () => {
+                const p = parseInt(inputProducers.value, 10);
+                const c = parseInt(inputConsumers.value, 10);
+
+                if (isNaN(p) || isNaN(c) || p < 0 || c < 0) {
+                    showValidationError('數量必須為 0 以上的整數。');
+                    return;
+                }
+                if (p + c > MAX_CELLS) {
+                    showValidationError(`總數量 (${p + c}) 超過網格上限 ${MAX_CELLS}，請重新調整。`);
+                    return;
+                }
+
+                showValidationError('');
+                isRunning = false;
+                updateRunningUI();
+                initSimulation(p, c);
+            });
+
+            speedSlider.addEventListener('input', () => {
+                speedTps = parseInt(speedSlider.value, 10);
+                let label = '極速';
+                if (speedTps <= 2) label = '慢速';
+                else if (speedTps <= 6) label = '中速';
+                else if (speedTps <= 12) label = '高速';
+                speedLabel.textContent = `${label} (${speedTps} Tick/s)`;
+            });
+
+            toolButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeTool = btn.dataset.tool;
+                    toolButtons.forEach(b => {
+                        b.className = 'tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-700/70';
+                    });
+                    if (activeTool === 'producer') {
+                        btn.className = 'tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-emerald-500/20 border-emerald-400 text-emerald-200';
+                    } else if (activeTool === 'consumer') {
+                        btn.className = 'tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-rose-500/20 border-rose-400 text-rose-200';
+                    } else {
+                        btn.className = 'tool-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition bg-slate-600/40 border-slate-300 text-white';
+                    }
+                });
+            });
+
+            // 畫布指標事件 (支援滑鼠與觸控)
+            ecoCanvas.addEventListener('pointerdown', (e) => {
+                isPointerDown = true;
+                ecoCanvas.setPointerCapture(e.pointerId);
+                applyToolAtEvent(e);
+            });
+            ecoCanvas.addEventListener('pointermove', (e) => {
+                if (!isPointerDown) return;
+                applyToolAtEvent(e);
+            });
+            ecoCanvas.addEventListener('pointerup', (e) => {
+                isPointerDown = false;
+                try { ecoCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+            });
+            ecoCanvas.addEventListener('pointercancel', () => {
+                isPointerDown = false;
+            });
+
+            // 視窗縮放事件
+            window.addEventListener('resize', resizeCanvases);
+
+            // --- 啟動初始化 ---
+            window.onload = function () {
+                initSimulation(250, 40);
+                resizeCanvases();
+                requestAnimationFrame(animationLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
